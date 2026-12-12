@@ -87,6 +87,7 @@ module cv32e40p_controller import cv32e40p_pkg::*;
 
   // to hwloop_regs
   output logic [1:0]        hwlp_dec_cnt_o,
+  output logic              hwlp_valid_o,
 
   output logic              hwlp_jump_o,
   output logic [31:0]       hwlp_targ_addr_o,
@@ -320,6 +321,7 @@ module cv32e40p_controller import cv32e40p_pkg::*;
     hwlp_mask_o             = 1'b0;
 
     hwlp_dec_cnt_o          = '0;
+    hwlp_valid_o            = 1'b0;
     hwlp_end_4_id_d         = 1'b0;
 
     // When the controller tells to hwlp-jump, the prefetcher does not always jump immediately,
@@ -983,6 +985,20 @@ module cv32e40p_controller import cv32e40p_pkg::*;
             csr_save_cause_o  = 1'b1;
             csr_cause_o       = {1'b1,irq_id_ctrl_i};
             csr_save_id_o     = 1'b1;
+          end else begin
+            if ((hwlp_end0_eq_pc && hwlp_counter0_gt_1) ||
+                (hwlp_end1_eq_pc && hwlp_counter1_gt_1)) begin
+              pc_mux_o = PC_HWLOOP;
+              pc_set_o = 1'b1;
+            end
+            if (hwlp_end0_eq_pc && !hwlp_counter0_eq_0) begin
+              hwlp_dec_cnt_o[0] = 1'b1;
+              hwlp_valid_o      = 1'b1;
+            end
+            if (hwlp_end1_eq_pc && !hwlp_counter1_eq_0) begin
+              hwlp_dec_cnt_o[1] = 1'b1;
+              hwlp_valid_o      = 1'b1;
+            end
           end
         end
       end
@@ -1587,7 +1603,7 @@ endgenerate
        @(posedge clk) (1'b1) |-> ((pc_mux_o != PC_HWLOOP) && (ctrl_fsm_cs != DECODE_HWLOOP) &&
                                   (hwlp_mask_o == 1'b0) && (is_hwlp_body == 'b0) &&
                                   (hwlp_start_addr_i == 'b0) && (hwlp_end_addr_i == 'b0) && (hwlp_counter_i[1] == 32'b0) && (hwlp_counter_i[0] == 32'b0) &&
-                                  (hwlp_dec_cnt_o == 2'b0) && (hwlp_jump_o == 1'b0) && (hwlp_targ_addr_o == 32'b0) &&
+                                  (hwlp_dec_cnt_o == 2'b0) && (hwlp_valid_o == 1'b0) && (hwlp_jump_o == 1'b0) && (hwlp_targ_addr_o == 32'b0) &&
                                   (hwlp_end0_eq_pc == 1'b0) && (hwlp_end1_eq_pc == 1'b0) && (hwlp_counter0_gt_1 == 1'b0) && (hwlp_counter1_gt_1 == 1'b0) &&
                                   (hwlp_counter0_eq_1 == 1'b0) && (hwlp_counter1_eq_1 == 1'b0) &&
                                   (hwlp_end0_eq_pc_plus4 == 1'b0) && (hwlp_end1_eq_pc_plus4 == 1'b0) && (hwlp_start0_leq_pc == 0) && (hwlp_start1_leq_pc == 0) &&
