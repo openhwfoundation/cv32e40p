@@ -419,6 +419,7 @@ module cv32e40p_id_stage
   logic        [      31:0] hwlp_cnt;
   logic        [N_HWLP-1:0] hwlp_dec_cnt;
   logic                     hwlp_valid;
+  logic                     hwlp_valid_ctrl;
 
   // CSR control
   logic                     csr_access;
@@ -1170,6 +1171,7 @@ module cv32e40p_id_stage
       .hwlp_end_addr_i  (hwlp_end_o),
       .hwlp_counter_i   (hwlp_cnt_o),
       .hwlp_dec_cnt_o   (hwlp_dec_cnt),
+      .hwlp_valid_o     (hwlp_valid_ctrl),
 
       .hwlp_jump_o     (hwlp_jump_o),
       .hwlp_targ_addr_o(hwlp_target_o),
@@ -1358,7 +1360,7 @@ module cv32e40p_id_stage
           .hwlp_dec_cnt_i(hwlp_dec_cnt)
       );
 
-      assign hwlp_valid = instr_valid_i & clear_instr_valid_o;
+      assign hwlp_valid = (instr_valid_i & clear_instr_valid_o) || hwlp_valid_ctrl;
 
       // hwloop register id
       assign hwlp_regid = instr[7];  // rd contains hwloop register id
